@@ -1039,6 +1039,10 @@
         <span class="setting-label">Force re-convert (ignore existing output)</span>
         <label class="switch"><input type="checkbox" id="batchForce"><span class="slider"></span></label>
       </div>
+      <div class="setting-row">
+        <span class="setting-label">Combine for LLM (one file per deep-analysed video, with its pictures, in &lt;output&gt;/combined)</span>
+        <label class="switch"><input type="checkbox" id="batchCombine"><span class="slider"></span></label>
+      </div>
       <div style="display:flex; gap:8px; margin-top:12px;">
         <button id="batchScanBtn" class="convert-btn" style="flex:1;" onclick="scanBatchFolder()">Scan Folder</button>
         <button id="batchStartBtn" class="convert-btn" style="flex:1;" onclick="startBatchFolder()" disabled>Start Batch</button>
@@ -1586,6 +1590,7 @@
     var deepVideo = document.getElementById('batchDeepVideo').checked;
     var translate = document.getElementById('batchTranslate').checked;
     var force = document.getElementById('batchForce').checked;
+    var combine = document.getElementById('batchCombine').checked;
     if (!folder) return;
 
     var scanBtn = document.getElementById('batchScanBtn');
@@ -1598,7 +1603,8 @@
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
         folder: folder, output: output, pdf_backend: pdfBackend,
-        deep_video: deepVideo, translate_to_english: translate, force: force
+        deep_video: deepVideo, translate_to_english: translate, force: force,
+        combine_for_llm: combine
       })
     });
     var data = await res.json();
@@ -1618,7 +1624,9 @@
         var stats = msg.stats || {};
         document.getElementById('batchSummary').textContent =
           'Done — total=' + stats.total + ' converted=' + stats.converted +
-          ' skipped=' + stats.skipped + ' failed=' + stats.failed;
+          ' skipped=' + stats.skipped + ' failed=' + stats.failed +
+          (combine ? (stats.combine_error ? ' — combine failed: ' + stats.combine_error
+                                          : ' — combined=' + (stats.combined || []).length) : '');
         sse.close();
         scanBtn.disabled = false; startBtn.disabled = false;
       } else if (msg.type === 'error') {

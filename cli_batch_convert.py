@@ -73,6 +73,9 @@ def main() -> None:
                          help="Full deep video analysis (frames + OCR + chart reading (free model first, Claude last)) instead of "
                               "fast audio-only transcript. Real cost: much slower, and real "
                               "Anthropic API spend per video if Vision is used. Off by default.")
+    parser.add_argument("--combine-for-llm", action="store_true",
+                         help="Afterwards, write one self-contained Markdown file per deep-video report, "
+                              "with its pictures, into <output>/combined")
     parser.add_argument("--translate", action="store_true",
                          help="Translate non-English audio/video to English via Whisper")
     parser.add_argument("--pdf-backend", default="auto",
@@ -143,11 +146,18 @@ def main() -> None:
         pdf_backend=args.pdf_backend,
         on_progress=on_progress,
         only_kinds=only_kinds,
+        combine_for_llm=args.combine_for_llm,
     )
 
     print(f"\n=== DONE in {_fmt_eta(time.monotonic() - t0)} ===")
     print(f"total={len(summary.results)} converted={len(summary.converted)} "
           f"skipped={len(summary.skipped)} failed={len(summary.failed)}")
+
+    if args.combine_for_llm:
+        if summary.combine_error:
+            print(f"\nCombine for LLM failed: {summary.combine_error}")
+        else:
+            print(f"\nCombined for LLM: {len(summary.combined)} file(s) in {output_dir / 'combined'}")
 
     if summary.failed:
         print("\nFailures:")

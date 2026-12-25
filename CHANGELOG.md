@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.4 - 2026-12-25
+
+- Combine for LLM (`combine_llm.py`): one self-contained Markdown file per deep-video report, speech in time order with each picture and screen note, near-repeat screens and unreadable values removed, pictures copied to `images/`, plus `INDEX.md`. Batch Folder tab toggle, `cli_batch_convert.py --combine-for-llm`, or `python combine_llm.py <folder of reports>`.
+
 ## v2.3 - 2026-12-24
 
 - A frame or slide with any [unclear] mark gets a second reading from the free cloud models (OpenRouter list, then Gemini), added under the local text and marked not verified. Claude is not used for this step.

@@ -317,6 +317,14 @@ mirrors the source structure. Two ways to run it, same underlying engine
 **GUI:** open the **Batch Folder** tab, pick a source folder and an output
 folder, click **Convert Folder**. Progress streams live per file.
 
+**Combine for LLM** (deep video only): the **Combine for LLM** toggle, or
+`--combine-for-llm`, writes one self-contained file per video into
+`<output>/combined`, with its pictures in `images/` and an `INDEX.md`. For
+reports you already have: `python combine_llm.py <folder> [--output <folder>]`.
+A slide deck converted to `<name>.slides.md` beside `<name>.md` is included;
+other decks are written to `guides/`.
+The short summary needs the local Ollama model and is left out without it.
+
 **CLI** (no browser tab needs to stay open — useful for a run that takes
 hours):
 

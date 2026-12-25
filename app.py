@@ -3142,7 +3142,7 @@ def batch_folder_scan():
 
 
 def _run_batch_folder_job(job_id, folder, output_dir, deep_video,
-                           translate_to_english, force, pdf_backend):
+                           translate_to_english, force, pdf_backend, combine_for_llm=False):
     from batch_convert import run_batch
 
     def on_progress(i, n, result):
@@ -3155,7 +3155,7 @@ def _run_batch_folder_job(job_id, folder, output_dir, deep_video,
     try:
         summary = run_batch(
             Path(folder), Path(output_dir), deep_video, translate_to_english,
-            force, pdf_backend, on_progress,
+            force, pdf_backend, on_progress, combine_for_llm=combine_for_llm,
         )
         _finish_job(job_id, True, markdown=json.dumps(summary.to_dict(), indent=2),
                     stats=summary.to_dict())
@@ -3179,11 +3179,13 @@ def batch_folder_start():
     translate_to_english = bool(data.get("translate_to_english"))
     force = bool(data.get("force"))
     pdf_backend = data.get("pdf_backend") or "auto"
+    combine_for_llm = bool(data.get("combine_for_llm"))
 
     job_id = _make_job("batch_folder")
     threading.Thread(
         target=_run_batch_folder_job,
-        args=(job_id, str(root), output_dir, deep_video, translate_to_english, force, pdf_backend),
+        args=(job_id, str(root), output_dir, deep_video, translate_to_english, force, pdf_backend,
+              combine_for_llm),
         daemon=True,
     ).start()
     return jsonify({"success": True, "job_id": job_id, "output_dir": output_dir})

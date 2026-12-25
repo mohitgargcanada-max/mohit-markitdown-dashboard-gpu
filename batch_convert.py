@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+import combine_llm
 from app import (
     convert_document,
     _run_audio_job,
@@ -104,6 +105,8 @@ class BatchResult:
 @dataclass
 class BatchSummary:
     results: list[BatchResult] = field(default_factory=list)
+    combined: list[str] = field(default_factory=list)   # files written by combine-for-LLM
+    combine_error: str = ""
 
     @property
     def converted(self) -> list[BatchResult]:
@@ -124,6 +127,8 @@ class BatchSummary:
             "failed":    len(self.failed),
             "skipped":   len(self.skipped),
             "results":   [r.__dict__ for r in self.results],
+            "combined":  self.combined,
+            "combine_error": self.combine_error,
         }
 
 
@@ -240,6 +245,7 @@ def run_batch(
     pdf_backend: str = "auto",
     on_progress: Callable[[int, int, BatchResult], None] | None = None,
     only_kinds: set[str] | None = None,
+    combine_for_llm: bool = False,
 ) -> BatchSummary:
     """Real, synchronous batch run over every file under root. Calls
     on_progress(index, total, result) after each file, if given, so
@@ -251,7 +257,10 @@ def run_batch(
     with both PDFs and long videos — Whisper transcription runs
     ~realtime on CPU and blocks every file queued behind it, since
     run_batch is sequential. A documents-only pass lets a PDF batch
-    finish without an hours-long video silently sitting in the queue."""
+    finish without an hours-long video silently sitting in the queue.
+
+    combine_for_llm: afterwards, write one self-contained file per deep-video
+    report into <output_dir>/combined (see combine_llm.py)."""
     files = scan_folder(root)
     if only_kinds is not None:
         files = [f for f in files if classify(f) in only_kinds]
@@ -261,4 +270,10 @@ def run_batch(
         summary.results.append(result)
         if on_progress:
             on_progress(i, len(files), result)
+    if combine_for_llm:
+        try:
+            written = combine_llm.combine_folder(output_dir, Path(output_dir) / "combined")
+            summary.combined = [str(p) for p in written]
+        except (OSError, ValueError) as e:   # the conversions above are done; report, do not lose them
+            summary.combine_error = str(e)
     return summary
